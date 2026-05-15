@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:math' as math;
 
 import 'package:muharramapps/calendar_page.dart';
+import 'package:muharramapps/history_library.dart';
 
 class QiblaCompassPage extends StatefulWidget {
   const QiblaCompassPage({super.key});
@@ -92,7 +93,7 @@ class _QiblaCompassPageState extends State<QiblaCompassPage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.screen_rotation_rounded, color: Colors.white70, size: 16),
+                const Icon(Icons.screen_rotation_rounded, color: Colors.white70, size: 16),
                 const SizedBox(width: 8),
                 const Text(
                   'Sila pusingkan telefon untuk kalibrasi',
@@ -169,8 +170,8 @@ class _QiblaCompassPageState extends State<QiblaCompassPage> {
     const textStyle = TextStyle(color: Colors.white54, fontSize: 18, fontWeight: FontWeight.bold);
     const boldTextStyle = TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold);
 
-    return Stack(
-      children: const [
+    return const Stack(
+      children: [
         Positioned(top: 16, left: 0, right: 0, child: Center(child: Text('U', style: boldTextStyle))),
         Positioned(bottom: 16, left: 0, right: 0, child: Center(child: Text('S', style: textStyle))),
         Positioned(right: 24, top: 0, bottom: 0, child: Center(child: Text('T', style: textStyle))),
@@ -277,7 +278,7 @@ class _QiblaCompassPageState extends State<QiblaCompassPage> {
             ),
             IconButton(
               icon: const Icon(Icons.calendar_month_rounded),
-              color: const Color(0xFF12372A), // Warna aktif untuk halaman ini
+              color: Colors.grey.shade400, // Warna aktif untuk halaman ini
               onPressed: () {Navigator.pushReplacement(
                           context,
                           MaterialPageRoute(
@@ -289,7 +290,12 @@ class _QiblaCompassPageState extends State<QiblaCompassPage> {
             IconButton(
               icon: const Icon(Icons.menu_book_rounded),
               color: Colors.grey.shade400,
-              onPressed: () {},
+              onPressed: () {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (context) => const HistoryLibraryPage()),
+                );
+              },
             ),
             IconButton(
               icon: const Icon(Icons.person_rounded),

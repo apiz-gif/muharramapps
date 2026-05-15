@@ -34,6 +34,18 @@ class _CalendarPageState extends State<CalendarPage> {
         foregroundColor: Colors.white,
         elevation: 0,
       ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          // Tambah fungsi AR anda di sini
+        },
+        backgroundColor: const Color(0xFFF4B942), // Emas
+        foregroundColor: const Color(0xFF12372A), // Emerald Green
+        elevation: 4,
+        shape: const CircleBorder(),
+        child: const Icon(Icons.view_in_ar_rounded, size: 32),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      bottomNavigationBar: _buildBottomNavigationBar(context),
       body: Column(
         children: [
           Container(
@@ -124,7 +136,7 @@ class _CalendarPageState extends State<CalendarPage> {
             : isToday 
                 ? const Color(0xFF0F766E).withOpacity(0.2) 
                 : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: isToday && !isSelected ? Border.all(color: const Color(0xFF0F766E), width: 1.5) : null,
       ),
       child: Center(
@@ -149,6 +161,43 @@ class _CalendarPageState extends State<CalendarPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildBottomNavigationBar(BuildContext context) {
+    return BottomAppBar(
+      shape: const CircularNotchedRectangle(),
+      notchMargin: 8.0,
+      color: Colors.white,
+      elevation: 10,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.home_rounded),
+            color: Colors.grey.shade400, // Warna tidak aktif
+            onPressed: () {
+              Navigator.pop(context); // Kembali ke HomePage
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.calendar_month_rounded),
+            color: const Color(0xFF12372A), // Warna aktif
+            onPressed: () {},
+          ),
+          const SizedBox(width: 48), // Ruang untuk FloatingActionButton
+          IconButton(
+            icon: const Icon(Icons.menu_book_rounded),
+            color: Colors.grey.shade400,
+            onPressed: () {},
+          ),
+          IconButton(
+            icon: const Icon(Icons.person_rounded),
+            color: Colors.grey.shade400,
+            onPressed: () {},
+          ),
+        ],
       ),
     );
   }
