@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:muharramapps/app_colors.dart';
 
 class AboutUsPage extends StatelessWidget {
   const AboutUsPage({super.key});
@@ -6,10 +7,10 @@ class AboutUsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F4ED),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Tentang Kami'),
-        backgroundColor: const Color(0xFF12372A),
+        backgroundColor: AppColors.primaryDark,
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
@@ -26,7 +27,7 @@ class AboutUsPage extends StatelessWidget {
               title: 'Tujuan Kami',
               icon: Icons.rocket_launch_rounded,
               content:
-                  'Mentransformasikan pembelajaran sejarah Muharram daripada teks tradisional kepada pengalaman 3D interaktif.',
+                  'Mentransformasikan pembelajaran sejarah Muharram daripada teks tradisional kepada pengalaman interaktif.',
             ),
             const SizedBox(height: 16),
             _buildSection(
@@ -78,14 +79,14 @@ class AboutUsPage extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF12372A), Color(0xFF0F766E)],
+          colors: [AppColors.primaryDark, AppColors.primary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F766E).withOpacity(0.3),
+            color: AppColors.primary.withOpacity(0.3),
             blurRadius: 12,
             offset: const Offset(0, 6),
           ),
@@ -93,7 +94,7 @@ class AboutUsPage extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Icon(Icons.menu_book_rounded, color: Color(0xFFF4B942), size: 52),
+          const Icon(Icons.menu_book_rounded, color: AppColors.accent, size: 52),
           const SizedBox(height: 16),
           const Text(
             'Rujukan Utama Kami',
@@ -142,17 +143,17 @@ class AboutUsPage extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF7F4ED),
+                  color: AppColors.background,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: const Color(0xFF12372A), size: 24),
+                child: Icon(icon, color: AppColors.primaryDark, size: 24),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Text(
                   title,
                   style: const TextStyle(
-                    color: Color(0xFF12372A),
+                    color: AppColors.primaryDark,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),

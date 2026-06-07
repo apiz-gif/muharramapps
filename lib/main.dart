@@ -1,15 +1,22 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 import 'package:muharramapps/about_us.dart';
 import 'package:muharramapps/calendar_page.dart';
 import 'package:muharramapps/prayertime.dart';
 import 'package:muharramapps/qibla_compass.dart';
 import 'package:muharramapps/history_library.dart';
+import 'package:muharramapps/prayer_service.dart';
+import 'package:muharramapps/notification_service.dart';
+import 'package:muharramapps/app_colors.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('ms_MY', null);
+  await NotificationService.init();
+  await NotificationService.requestPermission();
   runApp(const MuharramApp());
 }
 
@@ -32,50 +39,95 @@ class MuharramApp extends StatelessWidget {
       ],
       locale: const Locale('ms', 'MY'),
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0F766E)),
-        scaffoldBackgroundColor: const Color(0xFFF7F4ED),
+        colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
+        scaffoldBackgroundColor: AppColors.background,
         useMaterial3: true,
       ),
-      // MaterialApp hanya perlukan 'home'. 
-      // FloatingActionButton dan BottomNav dialihkan ke dalam Scaffold di HomePage.
       home: const HomePage(),
     );
   }
 }
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  Timer? _clockTimer;
+  DateTime _now = DateTime.now();
+  String _locationLabel = 'Memuatkan lokasi...';
+
+  // Waktu solat dikongsi (sama seperti Halaman Waktu Solat), ikut lokasi semasa.
+  List<PrayerSlot> _slots = List.generate(
+    5,
+    (i) => PrayerSlot(
+        PrayerService.names[i], PrayerService.icons[i],
+        const TimeOfDay(hour: 0, minute: 0)),
+  );
+  bool _loadingPrayers = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _startClock();
+    _loadPrayers();
+  }
+
+  void _startClock() {
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => _now = DateTime.now());
+    });
+  }
+
+  // Muat waktu solat ikut lokasi semasa — sumber data yang SAMA dengan
+  // Halaman Waktu Solat (PrayerService).
+  Future<void> _loadPrayers() async {
+    final result = await PrayerService.getTodayPrayers();
+    if (mounted) {
+      setState(() {
+        _slots = result.slots;
+        _locationLabel = result.locationLabel;
+        _loadingPrayers = false;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _clockTimer?.cancel();
+    super.dispose();
+  }
+
+  // Jam waktu semasa telefon (HH:MM:SS) — selari dengan masa peranti
+  String _getCurrentClock() {
+    final h = _now.hour.toString().padLeft(2, '0');
+    final m = _now.minute.toString().padLeft(2, '0');
+    final s = _now.second.toString().padLeft(2, '0');
+    return '$h:$m:$s';
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final nextIdx = PrayerService.nextIndex(_slots, _now);
+    final activeIdx = PrayerService.activeIndex(_slots, _now);
+    final nextPrayer = _slots[nextIdx];
 
     return Scaffold(
-      // PEMBETULAN: FloatingActionButton diletakkan di sini
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          // Tambah fungsi AR anda di sini
-        },
-        backgroundColor: const Color(0xFFF4B942), // Emas
-        foregroundColor: const Color(0xFF12372A), // Emerald Green
-        elevation: 4,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.view_in_ar_rounded, size: 32),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      
-      // PEMBETULAN: BottomNavigationBar diletakkan di sini
       bottomNavigationBar: _buildBottomNavigationBar(context),
-
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // --- 1. PREMIUM HEADER & DASHBOARD WAKTU SOLAT ---
+            // --- HEADER PREMIUM ---
             Container(
-              padding: const EdgeInsets.only(top: 60, left: 24, right: 24, bottom: 32),
+              padding:
+                  const EdgeInsets.only(top: 60, left: 24, right: 24, bottom: 32),
               decoration: const BoxDecoration(
-                color: Color(0xFF064E3B), // Emerald Gelap Premium
+                color: AppColors.primaryDark,
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(40),
                   bottomRight: Radius.circular(40),
@@ -83,40 +135,49 @@ class HomePage extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  // Header: Identiti Pengguna & Lokasi
+                  // Header baris: salam + lokasi
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Assalamualaikum👋🏻', style: TextStyle(color: Color.fromARGB(255, 255, 255, 255), fontSize: 15)),
-                        ],
+                      const Text(
+                        'Assalamualaikum👋🏻',
+                        style: TextStyle(color: Colors.white, fontSize: 15),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.1), 
-                          borderRadius: BorderRadius.circular(20),
+                      GestureDetector(
+                        onTap: _loadPrayers,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.location_on,
+                                  color: Colors.white, size: 16),
+                              const SizedBox(width: 4),
+                              Text(
+                                _locationLabel,
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500),
+                              ),
+                            ],
+                          ),
                         ),
-                        child: const Row(
-                          children: [
-                            Icon(Icons.location_on, color: Colors.white, size: 16),
-                            SizedBox(width: 4),
-                            Text('Sintok, Kedah', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500)),
-                          ],
-                        ),
-                      )
+                      ),
                     ],
                   ),
                   const SizedBox(height: 32),
-                  
-                  // Kad Utama: 'Up Next' Widget
+
+                  // Kad Utama: Waktu Solat Seterusnya + Jam Real-time
                   Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF10B981), Color(0xFF047857)], // Emerald Cerah -> Gelap
+                        colors: [AppColors.emeraldBright, AppColors.primary],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -136,74 +197,119 @@ class HomePage extends StatelessWidget {
                           children: [
                             Row(
                               children: [
-                                // Ikon dalam kotak zaitun gelap
                                 Container(
                                   padding: const EdgeInsets.all(14),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF063A2B), // Zaitun Gelap
+                                    color: AppColors.emeraldDeep,
                                     borderRadius: BorderRadius.circular(18),
                                   ),
-                                  child: const Icon(Icons.wb_twilight_rounded, color: Colors.white, size: 32),
+                                  child: Icon(nextPrayer.icon,
+                                      color: Colors.white, size: 32),
                                 ),
                                 const SizedBox(width: 16),
-                                const Column(
+                                Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Subuh', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
-                                    Text('صلاة صبح', style: TextStyle(color: Colors.white70, fontSize: 16)),
+                                    Text(
+                                      nextPrayer.name,
+                                      style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 26,
+                                          fontWeight: FontWeight.bold,
+                                          letterSpacing: 0.5),
+                                    ),
+                                    Text(
+                                        'Seterusnya • ${PrayerService.formatTime(nextPrayer.time)}',
+                                        style: const TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 13)),
                                   ],
                                 ),
                               ],
                             ),
-                            const Icon(Icons.notifications_active_rounded, color: Colors.white, size: 28),
+                            const Icon(Icons.notifications_active_rounded,
+                                color: Colors.white, size: 28),
                           ],
                         ),
                         const SizedBox(height: 32),
-                        // Pemasa Undur & Info (Countdown Timer)
-                        const Row(
+
+                        // Jam masa semasa (selari dengan masa telefon)
+                        Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text('03:39:37', style: TextStyle(color: Colors.white, fontSize: 44, fontWeight: FontWeight.w800, letterSpacing: 2.0, height: 1.0)),
+                              child: Text(
+                                _getCurrentClock(),
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 44,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 2.0,
+                                    height: 1.0),
+                              ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 8),
-                        const Row(
+                        Row(
                           children: [
-                            Text('Menjelang Subuh • 5:50 am', style: TextStyle(color: Colors.white70, fontSize: 15, fontWeight: FontWeight.w500)),
+                            Text(
+                              'Waktu sekarang • '
+                              '${DateFormat('EEEE, d MMM yyyy', 'ms_MY').format(_now)}',
+                              style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500),
+                            ),
                           ],
-                        )
+                        ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 24),
-                  
-                  // Barisan Waktu Solat Lutsinar (Horizontal List)
+
+                  // Bar waktu solat mendatar — highlight waktu aktif
                   Container(
-                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 16, horizontal: 8),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.08),
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: Colors.white.withOpacity(0.15)),
+                      border: Border.all(
+                          color: Colors.white.withOpacity(0.15)),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        _buildPrayerTimeItem('Subuh', '5:50 am', Icons.wb_twilight_rounded, true),
-                        _buildPrayerTimeItem('Zohor', '1:20 pm', Icons.wb_sunny_rounded, false),
-                        _buildPrayerTimeItem('Asar', '4:40 pm', Icons.cloud_outlined, false),
-                        _buildPrayerTimeItem('Maghrib', '7:25 pm', Icons.nights_stay_outlined, false),
-                        _buildPrayerTimeItem('Isyak', '8:40 pm', Icons.nights_stay_rounded, false),
-                      ],
-                    ),
+                    child: _loadingPrayers
+                        ? const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8),
+                            child: Center(
+                              child: SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                    color: AppColors.accent, strokeWidth: 2),
+                              ),
+                            ),
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: List.generate(
+                              _slots.length,
+                              (i) => _buildPrayerTimeItem(
+                                _slots[i].name,
+                                PrayerService.formatTime(_slots[i].time),
+                                _slots[i].icon,
+                                isActive: i == activeIdx,
+                                isNext: i == nextIdx,
+                              ),
+                            ),
+                          ),
                   ),
                 ],
               ),
             ),
-            
-            // --- 2. AKSES PANTAS ---
+
+            // --- AKSES PANTAS ---
             Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -213,31 +319,41 @@ class HomePage extends StatelessWidget {
                     'Akses Pantas',
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF12372A),
+                      color: AppColors.primaryDark,
                     ),
                   ),
                   const SizedBox(height: 16),
                   HomeCard(
                     icon: Icons.calendar_today_rounded,
                     title: 'Kalendar',
-                    subtitle: 'Lihat tarikh Masihi dan Hijrah dengan lengkap.',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const CalendarPage())),
+                    subtitle:
+                        'Lihat tarikh Masihi dan Hijrah dengan lengkap.',
+                    onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) => const CalendarPage())),
                   ),
                   const SizedBox(height: 16),
                   HomeCard(
                     icon: Icons.access_time_filled_rounded,
                     title: 'Waktu Solat',
                     subtitle: 'Semak waktu solat tepat kawasan anda.',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const PrayerTimePage())),
+                    onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) => const PrayerTimePage())),
                   ),
                   const SizedBox(height: 16),
                   HomeCard(
                     icon: Icons.explore_rounded,
                     title: 'Arah Kiblat',
                     subtitle: 'Cari arah kiblat menggunakan kompas AR.',
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => const QiblaCompassPage())),
+                    onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) => const QiblaCompassPage())),
                   ),
-                  const SizedBox(height: 40), // Padding untuk mengelak dihalang oleh BottomNav
+                  const SizedBox(height: 40),
                 ],
               ),
             ),
@@ -246,44 +362,64 @@ class HomePage extends StatelessWidget {
       ),
     );
   }
-  
-  // Widget modular untuk membina ikon dan waktu solat di panel mendatar
-  Widget _buildPrayerTimeItem(String name, String time, IconData icon, bool isActive) {
+
+  Widget _buildPrayerTimeItem(
+    String name,
+    String time,
+    IconData icon, {
+    required bool isActive,
+    required bool isNext,
+  }) {
+    // isActive  = waktu solat yang sedang berjalan sekarang (highlight emas)
+    // isNext    = waktu solat seterusnya (highlight putih terang)
+    final Color iconColor = isActive
+        ? AppColors.accent
+        : isNext
+            ? Colors.white
+            : Colors.white54;
+    final Color nameColor = isActive
+        ? Colors.white
+        : isNext
+            ? Colors.white
+            : Colors.white60;
+    final Color timeColor = isActive
+        ? AppColors.accent
+        : isNext
+            ? Colors.white70
+            : Colors.white54;
+    final FontWeight nameWeight =
+        isActive || isNext ? FontWeight.bold : FontWeight.w500;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          icon,
-          color: isActive ? const Color(0xFFF4B942) : Colors.white70,
-          size: 22,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          name,
-          style: TextStyle(
-            color: isActive ? Colors.white : Colors.white70,
-            fontSize: 12,
-            fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-          ),
-        ),
+        if (isActive)
+          Container(
+            width: 6,
+            height: 6,
+            margin: const EdgeInsets.only(bottom: 4),
+            decoration: const BoxDecoration(
+              color: AppColors.accent,
+              shape: BoxShape.circle,
+            ),
+          )
+        else
+          const SizedBox(height: 10),
+        Icon(icon, color: iconColor, size: 22),
+        const SizedBox(height: 6),
+        Text(name,
+            style:
+                TextStyle(color: nameColor, fontSize: 12, fontWeight: nameWeight)),
         const SizedBox(height: 4),
-        Text(
-          time,
-          style: TextStyle(
-            color: isActive ? const Color(0xFFF4B942) : Colors.white,
-            fontSize: 11, // Dikecilkan sedikit untuk muatkan teks
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        Text(time,
+            style: TextStyle(
+                color: timeColor, fontSize: 11, fontWeight: FontWeight.bold)),
       ],
     );
   }
 
-  // Fungsi build BottomNav dialihkan ke dalam class supaya boleh guna 'context'
   Widget _buildBottomNavigationBar(BuildContext context) {
     return BottomAppBar(
-      shape: const CircularNotchedRectangle(),
-      notchMargin: 8.0,
       color: Colors.white,
       elevation: 10,
       child: Row(
@@ -291,38 +427,28 @@ class HomePage extends StatelessWidget {
         children: [
           IconButton(
             icon: const Icon(Icons.home_rounded),
-            color: const Color(0xFF12372A),
-            onPressed: () {
-              // Jika sudah di Home, tidak perlu push lagi
-            },
+            color: AppColors.primaryDark,
+            onPressed: () {},
           ),
           IconButton(
             icon: const Icon(Icons.calendar_month_rounded),
             color: Colors.grey.shade400,
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const CalendarPage()),
-              );
-            },
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (context) => const CalendarPage())),
           ),
-          const SizedBox(width: 48), // Ruang untuk FloatingActionButton
           IconButton(
             icon: const Icon(Icons.menu_book_rounded),
             color: Colors.grey.shade400,
-            onPressed: () {
-              Navigator.push(
+            onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const HistoryLibraryPage()),
-              );
-            },
+                MaterialPageRoute(
+                    builder: (context) => const HistoryLibraryPage())),
           ),
           IconButton(
             icon: const Icon(Icons.format_list_bulleted),
             color: Colors.grey.shade400,
-            onPressed: () {
-              Navigator.push(context, MaterialPageRoute(builder: (context) => const AboutUsPage()));
-            },
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (context) => const AboutUsPage())),
           ),
         ],
       ),
@@ -330,7 +456,6 @@ class HomePage extends StatelessWidget {
   }
 }
 
-// Widget HomeCard kekal sama
 class HomeCard extends StatelessWidget {
   const HomeCard({
     super.key,
@@ -360,17 +485,21 @@ class HomeCard extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 26,
-                backgroundColor: const Color(0xFFE6F4F1),
-                child: Icon(icon, color: const Color(0xFF0F766E)),
+                backgroundColor: AppColors.surfaceSoft,
+                child: Icon(icon, color: AppColors.primary),
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                    Text(title,
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 6),
-                    Text(subtitle, style: theme.textTheme.bodyMedium?.copyWith(color: Colors.black54, height: 1.4)),
+                    Text(subtitle,
+                        style: theme.textTheme.bodyMedium
+                            ?.copyWith(color: Colors.black54, height: 1.4)),
                   ],
                 ),
               ),

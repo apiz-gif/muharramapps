@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:muharramapps/history_library.dart';
+import 'package:muharramapps/prayer_service.dart';
+import 'package:muharramapps/notification_service.dart';
+import 'package:muharramapps/calendar_page.dart';
+import 'package:muharramapps/about_us.dart';
+import 'package:muharramapps/app_colors.dart';
 
 class PrayerTimePage extends StatefulWidget {
   const PrayerTimePage({super.key});
@@ -11,81 +16,126 @@ class PrayerTimePage extends StatefulWidget {
 
 class _PrayerTimePageState extends State<PrayerTimePage> {
   int _nextPrayerIndex = -1;
+  bool _isLoadingLocation = true;
+  String _locationLabel = 'Memuatkan...';
 
-  // Data Waktu Solat dengan tetapan Ikon & Kecerunan Unik
-  final List<PrayerData> prayers = [
+  List<PrayerData> prayers = [
     PrayerData(
       name: 'Subuh',
       time: const TimeOfDay(hour: 5, minute: 50),
       icon: Icons.wb_twilight_rounded,
-      gradient: [const Color(0xFF4CA1AF), const Color(0xFF2C3E50)], // Biru Lembut
+      gradient: AppColors.prayerGradients[0],
     ),
     PrayerData(
       name: 'Zohor',
-      time: const TimeOfDay(hour: 13, minute: 20), // Tetapan logik dalam 24-jam
+      time: const TimeOfDay(hour: 13, minute: 20),
       icon: Icons.wb_sunny_rounded,
-      gradient: [const Color(0xFFFFB75E), const Color(0xFFED8F03)], // Oren Matahari
+      gradient: AppColors.prayerGradients[1],
     ),
     PrayerData(
       name: 'Asar',
       time: const TimeOfDay(hour: 16, minute: 40),
       icon: Icons.cloud_outlined,
-      gradient: [const Color(0xFFF7971E), const Color(0xFFFFD200)], // Jingga Petang
+      gradient: AppColors.prayerGradients[2],
     ),
     PrayerData(
       name: 'Maghrib',
       time: const TimeOfDay(hour: 19, minute: 25),
       icon: Icons.nights_stay_outlined,
-      gradient: [const Color(0xFF3A1C71), const Color(0xFFD76D77)], // Senja / Ungu
+      gradient: AppColors.prayerGradients[3],
     ),
     PrayerData(
       name: 'Isyak',
       time: const TimeOfDay(hour: 20, minute: 40),
       icon: Icons.nights_stay_rounded,
-      gradient: [const Color(0xFF141E30), const Color(0xFF243B55)], // Biru Gelap Malam
+      gradient: AppColors.prayerGradients[4],
     ),
   ];
 
   @override
   void initState() {
     super.initState();
-    _calculateNextPrayer();
+    _loadPrayerTimes();
+  }
+
+  Future<void> _loadPrayerTimes() async {
+    // Guna sumber data yang SAMA seperti Home (PrayerService).
+    final result = await PrayerService.getTodayPrayers();
+    final updated = [
+      for (int i = 0; i < prayers.length; i++)
+        prayers[i].copyWith(time: result.slots[i].time),
+    ];
+
+    if (mounted) {
+      setState(() {
+        prayers = updated;
+        _locationLabel = result.locationLabel;
+        _isLoadingLocation = false;
+      });
+      _calculateNextPrayer();
+      _syncAllNotifications();
+    }
+  }
+
+  // Jadual semula semua notifikasi yang dihidupkan mengikut waktu terkini.
+  Future<void> _syncAllNotifications() async {
+    for (int i = 0; i < prayers.length; i++) {
+      if (prayers[i].isNotificationOn) {
+        await NotificationService.scheduleDaily(
+          id: i,
+          prayerName: prayers[i].name,
+          time: prayers[i].time,
+        );
+      } else {
+        await NotificationService.cancel(i);
+      }
+    }
   }
 
   void _calculateNextPrayer() {
     final now = DateTime.now();
-    int nextIndex = 0; // Lalai kepada Fajr (hari esok) jika semua waktu hari ini dah lepas
-
+    int nextIndex = 0;
     for (int i = 0; i < prayers.length; i++) {
       final pTime = DateTime(
-        now.year, now.month, now.day, prayers[i].time.hour, prayers[i].time.minute,
-      );
-      
+          now.year, now.month, now.day, prayers[i].time.hour, prayers[i].time.minute);
       if (pTime.isAfter(now)) {
         nextIndex = i;
         break;
       }
     }
-
-    setState(() {
-      _nextPrayerIndex = nextIndex;
-    });
+    setState(() => _nextPrayerIndex = nextIndex);
   }
 
-  void _toggleNotification(int index) {
+  Future<void> _toggleNotification(int index) async {
     setState(() {
       prayers[index].isNotificationOn = !prayers[index].isNotificationOn;
     });
 
     final prayer = prayers[index];
-    final status = prayer.isNotificationOn ? 'dihidupkan' : 'dimatikan';
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Notifikasi ${prayer.name} $status.'),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    if (prayer.isNotificationOn) {
+      // Pastikan kebenaran & jadual notifikasi berbunyi.
+      await NotificationService.requestPermission();
+      await NotificationService.scheduleDaily(
+        id: index,
+        prayerName: prayer.name,
+        time: prayer.time,
+      );
+      // Bunyi pengesahan serta-merta (guna bunyi notifikasi telefon).
+      await NotificationService.showTestNow(prayer.name);
+    } else {
+      await NotificationService.cancel(index);
+    }
+
+    final status = prayer.isNotificationOn ? 'dihidupkan' : 'dimatikan';
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Notifikasi ${prayer.name} $status.'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   @override
@@ -96,21 +146,10 @@ class _PrayerTimePageState extends State<PrayerTimePage> {
     final dateString = DateFormat('EEEE, d MMMM yyyy', 'ms_MY').format(now);
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          // Tambah fungsi AR anda di sini
-        },
-        backgroundColor: const Color(0xFFF4B942), // Emas
-        foregroundColor: const Color(0xFF12372A), // Emerald Green
-        elevation: 4,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.view_in_ar_rounded, size: 32),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      backgroundColor: const Color(0xFFF7F4ED), // Latar belakang sepadan dengan app anda
+      backgroundColor: AppColors.background, // Latar belakang sepadan dengan app anda
       appBar: AppBar(
         title: const Text('Waktu Solat'),
-        backgroundColor: const Color(0xFF12372A),
+        backgroundColor: AppColors.primaryDark,
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
@@ -123,7 +162,7 @@ class _PrayerTimePageState extends State<PrayerTimePage> {
             width: double.infinity,
             padding: const EdgeInsets.only(left: 24, right: 24, bottom: 32, top: 16),
             decoration: const BoxDecoration(
-              color: Color(0xFF12372A),
+              color: AppColors.primaryDark,
               borderRadius: BorderRadius.only(
                 bottomLeft: Radius.circular(32),
                 bottomRight: Radius.circular(32),
@@ -138,8 +177,31 @@ class _PrayerTimePageState extends State<PrayerTimePage> {
                     color: Colors.white70,
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
-                    // fontFamily: 'Poppins', // Nyah-komen jika menggunakan package google_fonts
                   ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(Icons.location_on,
+                        color: AppColors.accent, size: 14),
+                    const SizedBox(width: 4),
+                    Text(
+                      _locationLabel,
+                      style: const TextStyle(
+                          color: AppColors.accent,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500),
+                    ),
+                    if (_isLoadingLocation) ...[
+                      const SizedBox(width: 8),
+                      const SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(
+                            color: AppColors.accent, strokeWidth: 2),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 8),
                 const Text(
@@ -181,7 +243,7 @@ class _PrayerTimePageState extends State<PrayerTimePage> {
                     // Emerald highlight untuk "Next Prayer"
                     gradient: isNext
                         ? const LinearGradient(
-                            colors: [Color(0xFF0F766E), Color(0xFF12372A)],
+                            colors: [AppColors.primary, AppColors.primaryDark],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           )
@@ -190,7 +252,7 @@ class _PrayerTimePageState extends State<PrayerTimePage> {
                     boxShadow: [
                       BoxShadow(
                         color: isNext
-                            ? const Color(0xFF0F766E).withOpacity(0.4)
+                            ? AppColors.primary.withOpacity(0.4)
                             : Colors.black.withOpacity(0.05),
                         blurRadius: 12,
                         spreadRadius: 2,
@@ -217,14 +279,14 @@ class _PrayerTimePageState extends State<PrayerTimePage> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: isNext ? Colors.white : const Color(0xFF12372A),
+                        color: isNext ? Colors.white : AppColors.primaryDark,
                       ),
                     ),
                     subtitle: isNext
                         ? const Text(
                             'Seterusnya',
                             style: TextStyle(
-                              color: Color(0xFFF4B942), // Emas
+                              color: AppColors.accent, // Emas
                               fontWeight: FontWeight.w600,
                             ),
                           )
@@ -247,7 +309,7 @@ class _PrayerTimePageState extends State<PrayerTimePage> {
                                 ? Icons.notifications_active_rounded
                                 : Icons.notifications_off_rounded,
                             color: prayer.isNotificationOn
-                                ? (isNext ? Colors.white : const Color(0xFF0F766E))
+                                ? (isNext ? Colors.white : AppColors.primary)
                                 : (isNext ? Colors.white54 : Colors.grey.shade400),
                           ),
                           onPressed: () => _toggleNotification(index),
@@ -267,26 +329,31 @@ class _PrayerTimePageState extends State<PrayerTimePage> {
   }
 Widget _buildBottomNavigationBar(BuildContext context) {
     return BottomAppBar(
-      shape: const CircularNotchedRectangle(),
-      notchMargin: 8.0,
       color: Colors.white,
       elevation: 10,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
+          // Home — tidak aktif (tidak bold), navigasi ke halaman utama
           IconButton(
-            icon: const Icon(Icons.home_rounded),
-            color: const Color(0xFF12372A),
+            icon: const Icon(Icons.home_outlined),
+            color: Colors.grey.shade400,
             onPressed: () {
-              // Jika sudah di Home, tidak perlu push lagi
+              Navigator.of(context).popUntil((route) => route.isFirst);
             },
           ),
+          // Kalendar
           IconButton(
             icon: const Icon(Icons.calendar_month_rounded),
             color: Colors.grey.shade400,
-            onPressed: () {},
+            onPressed: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const CalendarPage()),
+              );
+            },
           ),
-          const SizedBox(width: 48), // Ruang untuk FloatingActionButton
+          // Pustaka Sejarah
           IconButton(
             icon: const Icon(Icons.menu_book_rounded),
             color: Colors.grey.shade400,
@@ -297,20 +364,24 @@ Widget _buildBottomNavigationBar(BuildContext context) {
               );
             },
           ),
+          // Tentang Kami
           IconButton(
             icon: const Icon(Icons.person_rounded),
             color: Colors.grey.shade400,
-            onPressed: () {},
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const AboutUsPage()),
+              );
+            },
           ),
         ],
       ),
     );
-  } 
+  }
 }
 
-// Class Struktur Data untuk Waktu Solat
 class PrayerData {
-  // final int id;
   final String name;
   final TimeOfDay time;
   final IconData icon;
@@ -318,11 +389,20 @@ class PrayerData {
   bool isNotificationOn;
 
   PrayerData({
-    // required this.id,
     required this.name,
     required this.time,
     required this.icon,
     required this.gradient,
     this.isNotificationOn = true,
   });
+
+  PrayerData copyWith({TimeOfDay? time}) {
+    return PrayerData(
+      name: name,
+      time: time ?? this.time,
+      icon: icon,
+      gradient: gradient,
+      isNotificationOn: isNotificationOn,
+    );
+  }
 }

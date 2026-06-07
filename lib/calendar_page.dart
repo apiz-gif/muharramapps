@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:intl/intl.dart';
+import 'package:muharramapps/history_library.dart';
+import 'package:muharramapps/about_us.dart';
+import 'package:muharramapps/app_colors.dart';
 
 class CalendarPage extends StatefulWidget {
   const CalendarPage({super.key});
@@ -30,28 +33,17 @@ class _CalendarPageState extends State<CalendarPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Kalendar Masihi & Hijrah'),
-        backgroundColor: const Color(0xFF12372A),
+        backgroundColor: AppColors.primaryDark,
         foregroundColor: Colors.white,
         elevation: 0,
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          // Tambah fungsi AR anda di sini
-        },
-        backgroundColor: const Color(0xFFF4B942), // Emas
-        foregroundColor: const Color(0xFF12372A), // Emerald Green
-        elevation: 4,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.view_in_ar_rounded, size: 32),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: _buildBottomNavigationBar(context),
       body: Column(
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
             decoration: const BoxDecoration(
-              color: Color(0xFF12372A),
+              color: AppColors.primaryDark,
               borderRadius: BorderRadius.only(
                 bottomLeft: Radius.circular(32),
                 bottomRight: Radius.circular(32),
@@ -71,7 +63,7 @@ class _CalendarPageState extends State<CalendarPage> {
                 Text(
                   '${selectedHijri.hDay} ${selectedHijri.longMonthName} ${selectedHijri.hYear} H',
                   style: theme.textTheme.headlineSmall?.copyWith(
-                    color: const Color(0xFFF4B942),
+                    color: AppColors.accent,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -132,12 +124,12 @@ class _CalendarPageState extends State<CalendarPage> {
       margin: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: isSelected 
-            ? const Color(0xFF12372A) 
+            ? AppColors.primaryDark 
             : isToday 
-                ? const Color(0xFF0F766E).withOpacity(0.2) 
+                ? AppColors.primary.withOpacity(0.2) 
                 : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
-        border: isToday && !isSelected ? Border.all(color: const Color(0xFF0F766E), width: 1.5) : null,
+        border: isToday && !isSelected ? Border.all(color: AppColors.primary, width: 1.5) : null,
       ),
       child: Center(
         child: Column(
@@ -154,7 +146,7 @@ class _CalendarPageState extends State<CalendarPage> {
             Text(
               '${hijriDate.hDay}',
               style: TextStyle(
-                color: isSelected ? const Color(0xFFF4B942) : (isOutside ? Colors.grey.shade400 : const Color(0xFF0F766E)),
+                color: isSelected ? AppColors.accent : (isOutside ? Colors.grey.shade400 : AppColors.primary),
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               ),
@@ -167,35 +159,42 @@ class _CalendarPageState extends State<CalendarPage> {
 
   Widget _buildBottomNavigationBar(BuildContext context) {
     return BottomAppBar(
-      shape: const CircularNotchedRectangle(),
-      notchMargin: 8.0,
       color: Colors.white,
       elevation: 10,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           IconButton(
-            icon: const Icon(Icons.home_rounded),
+            icon: const Icon(Icons.home_outlined),
             color: Colors.grey.shade400, // Warna tidak aktif
             onPressed: () {
-              Navigator.pop(context); // Kembali ke HomePage
+              Navigator.of(context).popUntil((route) => route.isFirst);
             },
           ),
           IconButton(
             icon: const Icon(Icons.calendar_month_rounded),
-            color: const Color(0xFF12372A), // Warna aktif
+            color: AppColors.primaryDark, // Warna aktif
             onPressed: () {},
           ),
-          const SizedBox(width: 48), // Ruang untuk FloatingActionButton
           IconButton(
             icon: const Icon(Icons.menu_book_rounded),
             color: Colors.grey.shade400,
-            onPressed: () {},
+            onPressed: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const HistoryLibraryPage()),
+              );
+            },
           ),
           IconButton(
             icon: const Icon(Icons.person_rounded),
             color: Colors.grey.shade400,
-            onPressed: () {},
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const AboutUsPage()),
+              );
+            },
           ),
         ],
       ),
