@@ -3,11 +3,10 @@ import 'dart:math' as math;
 import 'dart:async';
 import 'package:flutter_compass/flutter_compass.dart';
 
-import 'package:muharramapps/calendar_page.dart';
-import 'package:muharramapps/history_library.dart';
-import 'package:muharramapps/about_us.dart';
-import 'package:muharramapps/location_service.dart';
-import 'package:muharramapps/app_colors.dart';
+import 'package:muharramapps/kalendar.dart';
+import 'package:muharramapps/tentang_kami.dart';
+import 'package:muharramapps/perkhidmatan_lokasi.dart';
+import 'package:muharramapps/warna_aplikasi.dart';
 
 class QiblaCompassPage extends StatefulWidget {
   const QiblaCompassPage({super.key});
@@ -417,14 +416,9 @@ class _QiblaCompassPageState extends State<QiblaCompassPage> {
                         );},
             ),
             IconButton(
-              icon: const Icon(Icons.menu_book_rounded),
-              color: Colors.grey.shade400,
-              onPressed: () {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (context) => const HistoryLibraryPage()),
-                );
-              },
+              icon: const Icon(Icons.explore_rounded),
+              color: AppColors.primaryDark, // Halaman aktif
+              onPressed: () {},
             ),
             IconButton(
               icon: const Icon(Icons.person_rounded),

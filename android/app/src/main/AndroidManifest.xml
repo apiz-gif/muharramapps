@@ -8,7 +8,7 @@
     <uses-feature android:name="android.hardware.camera.ar" android:required="true" />
 
     <application
-        android:label="muharramapps"
+        android:label="Muharram AR"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <!-- <meta-data android:name="com.google.ar.core" android:value="required" /> -->

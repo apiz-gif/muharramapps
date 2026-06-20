@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:muharramapps/app_colors.dart';
+import 'package:muharramapps/warna_aplikasi.dart';
 
 class AboutUsPage extends StatelessWidget {
   const AboutUsPage({super.key});
@@ -94,7 +94,26 @@ class AboutUsPage extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Icon(Icons.menu_book_rounded, color: AppColors.accent, size: 52),
+          // Logo MADAD (gantian kepada ikon buku).
+          // Jika fail logo belum ada, paparkan ikon buku sebagai sandaran.
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Image.asset(
+              'assets/images/madad_logo.png',
+              width: 80,
+              height: 80,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) => const Icon(
+                Icons.menu_book_rounded,
+                color: AppColors.accent,
+                size: 52,
+              ),
+            ),
+          ),
           const SizedBox(height: 16),
           const Text(
             'Rujukan Utama Kami',

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:adhan/adhan.dart';
-import 'package:muharramapps/location_service.dart';
+import 'package:muharramapps/perkhidmatan_lokasi.dart';
 
 /// Satu waktu solat tunggal.
 class PrayerSlot {
@@ -56,7 +56,7 @@ class PrayerService {
     final pos = await LocationService.getCurrentPosition();
     if (pos != null) {
       final coordinates = Coordinates(pos.latitude, pos.longitude);
-      final params = CalculationMethod.singapore.getParameters();
+      final params = CalculationMethod.muslim_world_league.getParameters();
       params.madhab = Madhab.shafi;
       final t = PrayerTimes.today(coordinates, params);
 

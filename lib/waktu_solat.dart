@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:muharramapps/history_library.dart';
-import 'package:muharramapps/prayer_service.dart';
-import 'package:muharramapps/notification_service.dart';
-import 'package:muharramapps/calendar_page.dart';
-import 'package:muharramapps/about_us.dart';
-import 'package:muharramapps/app_colors.dart';
+import 'package:muharramapps/kompas_kiblat.dart';
+import 'package:muharramapps/perkhidmatan_solat.dart';
+import 'package:muharramapps/servis_notifikasi.dart';
+import 'package:muharramapps/kalendar.dart';
+import 'package:muharramapps/tentang_kami.dart';
+import 'package:muharramapps/warna_aplikasi.dart';
 
 class PrayerTimePage extends StatefulWidget {
   const PrayerTimePage({super.key});
@@ -353,14 +353,14 @@ Widget _buildBottomNavigationBar(BuildContext context) {
               );
             },
           ),
-          // Pustaka Sejarah
+          // Arah Kiblat
           IconButton(
-            icon: const Icon(Icons.menu_book_rounded),
+            icon: const Icon(Icons.explore_rounded),
             color: Colors.grey.shade400,
             onPressed: () {
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const HistoryLibraryPage()),
+                MaterialPageRoute(builder: (context) => const QiblaCompassPage()),
               );
             },
           ),

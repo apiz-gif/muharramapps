@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
-import 'package:muharramapps/about_us.dart';
-import 'package:muharramapps/qrscanner.dart';
-import 'package:muharramapps/calendar_page.dart';
-import 'package:muharramapps/app_colors.dart';
+import 'package:muharramapps/tentang_kami.dart';
+import 'package:muharramapps/imbas_qr.dart';
+import 'package:muharramapps/kalendar.dart';
+import 'package:muharramapps/kompas_kiblat.dart';
+import 'package:muharramapps/warna_aplikasi.dart';
 
 // --- MODEL: Bahagian Audio (Hadis / Niat) ---
 class AudioSection {
@@ -411,9 +412,14 @@ class _HistoryLibraryPageState extends State<HistoryLibraryPage> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.menu_book_rounded),
-            color: AppColors.primaryDark,
-            onPressed: () {},
+            icon: const Icon(Icons.explore_rounded),
+            color: Colors.grey.shade400,
+            onPressed: () {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => const QiblaCompassPage()),
+              );
+            },
           ),
           IconButton(
             icon: const Icon(Icons.person_rounded),
@@ -524,16 +530,18 @@ class ReaderViewPage extends StatelessWidget {
           width: double.infinity,
           child: ElevatedButton.icon(
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Memuatkan AR Pencerita (NPC)...')),
-              );
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const ScannerScreen()),
+                MaterialPageRoute(
+                  // Ikat pengimbas dengan muka surat artikel ini —
+                  // hanya QR muka surat ini (cth ms5) diterima.
+                  builder: (context) =>
+                      ScannerScreen(expectedPage: article.page),
+                ),
               );
             },
-            icon: const Icon(Icons.view_in_ar_rounded),
-            label: const Text('Buka AR NPC (Pencerita)'),
+            icon: const Icon(Icons.qr_code_scanner_rounded),
+            label: Text('Imbas QR Video (${article.page})'),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.accent,
               foregroundColor: AppColors.primaryDark,

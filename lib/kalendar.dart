@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:hijri/hijri_calendar.dart';
 import 'package:intl/intl.dart';
-import 'package:muharramapps/history_library.dart';
-import 'package:muharramapps/about_us.dart';
-import 'package:muharramapps/app_colors.dart';
+import 'package:muharramapps/kompas_kiblat.dart';
+import 'package:muharramapps/tentang_kami.dart';
+import 'package:muharramapps/warna_aplikasi.dart';
 
 class CalendarPage extends StatefulWidget {
   const CalendarPage({super.key});
@@ -177,12 +177,12 @@ class _CalendarPageState extends State<CalendarPage> {
             onPressed: () {},
           ),
           IconButton(
-            icon: const Icon(Icons.menu_book_rounded),
+            icon: const Icon(Icons.explore_rounded),
             color: Colors.grey.shade400,
             onPressed: () {
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (context) => const HistoryLibraryPage()),
+                MaterialPageRoute(builder: (context) => const QiblaCompassPage()),
               );
             },
           ),

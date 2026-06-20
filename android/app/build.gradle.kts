@@ -36,6 +36,10 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            // Matikan R8/minify — elak ralat kelas ARCore Sceneform yang hilang
+            // (arcore_flutter_plus). Tidak diperlukan untuk demo/FYP.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 }
